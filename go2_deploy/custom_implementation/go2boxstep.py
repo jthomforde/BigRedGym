@@ -68,7 +68,17 @@ BEAT_DIRECTIONS = [
     (0.0, 1.0),
     (0.0, 0.0),
 ]
-BEAT_LEADS_WITH_LEFT = [True, False, False, False, True, False]
+# Legs (FL, FR, RL, RR) in the lead pair per beat. Forward/back bound (front
+# and rear pairs, leading end first); sideways pace (left and right pairs,
+# side of travel first).
+BEAT_LEG_LEADS = [
+    (True, True, False, False),  # forward: front pair leads
+    (False, True, False, True),  # right: right pair leads
+    (False, False, False, False),  # hold
+    (False, False, True, True),  # back: rear pair leads
+    (True, False, True, False),  # left: left pair leads
+    (False, False, False, False),  # hold
+]
 BEAT_IS_MOVING = [True, True, False, True, True, False]
 
 HIP_OFFSET_M = 0.0955
@@ -76,7 +86,6 @@ LINK_LENGTH_M = 0.213
 CALF_STRAIGHTEST_RAD = -0.83776
 CALF_MOST_BENT_RAD = -2.7227
 LEG_SIDE_SIGN = [1.0, -1.0, 1.0, -1.0]  # FL, FR, RL, RR
-LEG_IS_LEFT = [True, False, True, False]  # pace gait: left pair, right pair
 
 # Unitree motor order -> canonical FL, FR, RL, RR (same as deploy_utility).
 UNITREE_TO_CANONICAL_JOINT_IDX = torch.tensor([3, 4, 5, 0, 1, 2, 9, 10, 11, 6, 7, 8])
@@ -113,8 +122,7 @@ def compute_foot_offsets(beat_index, beat_fraction):
     body_progress = smooth_step(min(beat_fraction / (2.0 * sigma), 1.0))
     direction_x, direction_y = BEAT_DIRECTIONS[beat_index]
     offsets = []
-    for is_left in LEG_IS_LEFT:
-        leads = is_left == BEAT_LEADS_WITH_LEFT[beat_index]
+    for leads in BEAT_LEG_LEADS[beat_index]:
         swing_progress = lead_progress if leads else follow_progress
         relative = STEP_SIZE_M * (smooth_step(swing_progress) - body_progress)
         lift = SWING_CLEARANCE_M * math.sin(math.pi * swing_progress)

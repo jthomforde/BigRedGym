@@ -101,26 +101,32 @@ def plot_reference_trace(trace, tempo_bpm, step_size_m):
         "(dashed lines are beat boundaries; beats 3 and 6 are holds)"
     )
 
-    progress_axis.plot(time_s, trace["foot_progress"][:, 0].numpy(), label="q left")
-    progress_axis.plot(time_s, trace["foot_progress"][:, 1].numpy(), label="q right")
+    for leg, leg_name in enumerate(LEG_NAMES):
+        progress_axis.plot(
+            time_s, trace["foot_progress"][:, leg].numpy(), label=f"q {leg_name}"
+        )
     progress_axis.plot(
         time_s, trace["body_progress"].numpy(), color="k", ls=":", label="p body"
     )
     progress_axis.set_ylabel("progress over ground [-]")
 
-    for axis, leg, pair_name in ((left_axis, 0, "left"), (right_axis, 1, "right")):
+    # FL and RR: each is in a different pair under both the bound (front/rear)
+    # and the pace (left/right).
+    for axis, leg in ((left_axis, 0), (right_axis, 3)):
         offsets = trace["foot_offsets"][:, leg].numpy()
         for component, name in enumerate(["x", "y", "z"]):
             axis.plot(time_s, offsets[:, component], label=f"{name} offset")
-        axis.set_ylabel(f"{pair_name} pair\noffset [m]")
+        axis.set_ylabel(f"{LEG_NAMES[leg]} foot\noffset [m]")
 
     stance = trace["scheduled_stance"].numpy()
-    stance_axis.plot(time_s, stance[:, 0] + 0.02, label="left pair stance")
-    stance_axis.plot(time_s, stance[:, 1] - 0.02, label="right pair stance")
+    for leg, leg_name in enumerate(LEG_NAMES):
+        stance_axis.plot(
+            time_s, stance[:, leg] + 0.03 * (1.5 - leg), label=f"{leg_name} stance"
+        )
     stance_axis.set_ylabel("scheduled stance")
 
     joint_angles = trace["joint_angles"].reshape(-1, 4, 3).numpy()
-    for leg in (0, 1):  # RL equals FL and RR equals FR in the hip frame.
+    for leg in (0, 3):  # FL and RR, as in the offset panels.
         for joint, joint_name in enumerate(JOINT_NAMES):
             joint_axis.plot(
                 time_s,

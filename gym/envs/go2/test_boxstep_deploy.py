@@ -37,6 +37,9 @@ def test_settings_match_training_config(deploy):
     assert deploy.STANDING_HEIGHT_M == pytest.approx(settings.standing_height_m)
     assert deploy.SWING_CLEARANCE_M == pytest.approx(settings.swing_clearance_m)
     assert deploy.BEATS_PER_BOX == reference.BEATS_PER_BOX
+    assert [list(row) for row in deploy.BEAT_LEG_LEADS] == (
+        reference.BEAT_LEG_LEADS.tolist()
+    )
 
 
 def test_observation_layout_and_scaling_match_training(deploy):

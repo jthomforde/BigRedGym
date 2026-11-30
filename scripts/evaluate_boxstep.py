@@ -339,14 +339,12 @@ def measure_step_timing(log, beats, swing_fraction):
         if not reference.BEAT_IS_MOVING[beat_index]:
             continue
         beat_period = log["beat_period_s"][first_step, env_id]
-        left_leads = bool(reference.BEAT_LEADS_WITH_LEFT[beat_index])
+        leg_leads = reference.BEAT_LEG_LEADS[beat_index].tolist()
         beat_start_time = log["beat_time_s"][first_step, env_id] - (
             log["beat_fraction"][first_step, env_id] * beat_period
         )
         for foot in range(4):
-            is_left = foot in (0, 2)
-            leads = is_left == left_leads
-            scheduled = (1 if leads else 2) * swing_fraction * beat_period
+            scheduled = (1 if leg_leads[foot] else 2) * swing_fraction * beat_period
             foot_touchdowns = touchdowns[first_step:end_step, env_id, foot]
             if not foot_touchdowns.any():
                 errors.append(math.nan)

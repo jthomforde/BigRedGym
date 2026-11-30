@@ -113,7 +113,7 @@ def test_reference_angles_put_feet_on_the_commanded_targets():
 
 
 @pytest.mark.parametrize("tempo_bpm", [70.0, 89.0, 105.0, 121.0])
-def test_left_and_right_pairs_never_swing_at_the_same_time(tempo_bpm):
+def test_lead_and_follow_pairs_never_swing_at_the_same_time(tempo_bpm):
     beat_period_s = 60.0 / tempo_bpm
     time_s, beat_period = sample_whole_box(beat_period_s)
     beat_index, beat_fraction = reference.compute_beat_state(time_s, beat_period)
@@ -121,19 +121,27 @@ def test_left_and_right_pairs_never_swing_at_the_same_time(tempo_bpm):
     stance = reference.compute_scheduled_stance(
         beat_index, beat_fraction, swing_fraction
     )
-    left_swinging = ~stance[:, 0]
-    right_swinging = ~stance[:, 1]
-    assert not (left_swinging & right_swinging).any()
-    # Each leg pair agrees within itself (pace gait).
-    assert torch.equal(stance[:, 0], stance[:, 2])
-    assert torch.equal(stance[:, 1], stance[:, 3])
-    # The swing windows of u do not overlap either.
+    leg_leads = reference.BEAT_LEG_LEADS[beat_index]
+    lead_swinging = (~stance & leg_leads).any(dim=1)
+    follow_swinging = (~stance & ~leg_leads).any(dim=1)
+    assert not (lead_swinging & follow_swinging).any()
+    # Never more than two feet in the air, and the two are a pair.
+    assert (~stance).sum(dim=1).max() <= 2
     swing_progress = reference.compute_swing_progress(
         beat_index, beat_fraction, swing_fraction
     )
-    left_moving = (swing_progress[:, 0] > 0) & (swing_progress[:, 0] < 1)
-    right_moving = (swing_progress[:, 1] > 0) & (swing_progress[:, 1] < 1)
-    assert not (left_moving & right_moving).any()
+    moving = (swing_progress > 0) & (swing_progress < 1)
+    lead_moving = (moving & leg_leads).any(dim=1)
+    follow_moving = (moving & ~leg_leads).any(dim=1)
+    assert not (lead_moving & follow_moving).any()
+
+
+def test_forward_and_back_bound_and_sideways_beats_pace():
+    leads = reference.BEAT_LEG_LEADS.tolist()
+    assert leads[0] == [True, True, False, False]  # forward: front pair
+    assert leads[3] == [False, False, True, True]  # back: rear pair
+    assert leads[1] == [False, True, False, True]  # right: right pair
+    assert leads[4] == [True, False, True, False]  # left: left pair
 
 
 def integrate_body_displacement(time_s, beat_period, step_size_m):
